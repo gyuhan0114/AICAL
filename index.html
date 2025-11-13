@@ -109,7 +109,7 @@
                         
                         <h3 class="text-2xl font-bold mb-6">아키텍처/설계</h3>
                         <p class="text-lg text-neutral-700 mb-8">
-                            AICAL 프로젝트는 React 클라이언트, Python 기반의 MCP 서버, 그리고 Google 캘린더 API를 연동하는 구조로 설계되었습니다. 사용자의 자연어 입력은 클라이언트를 통해 MCP 서버로 전송되며, 서버는 AI 모델로 명령을 분석한 후 Google API와 통신하여 캘린더를 제어합니다.
+                            AICAL 프로젝트는 React 클라이언트, Python 기반의 MCP 서버, 그리고 **자체 캘린더 웹 애플리케이션 API를** 연동하는 구조로 설계되었습니다. 사용자의 자연어 입력은 클라이언트를 통해 MCP 서버로 전송되며, 서버는 AI 모델로 명령을 분석한 후 **자체 API와** 통신하여 캘린더를 제어합니다.
                         </p>
                         <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4">
                             <div class="arch-box w-full md:w-1/4">
@@ -122,13 +122,13 @@
                                 <span class="text-3xl mb-2">🧠</span>
                                 <h4 class="font-bold text-lg">MCP 서버 (Python/FastAPI)</h4>
                                 <p class="text-sm">AI 모델 서빙 (NLP)</p>
-                                <p class="text-sm">커스텀 프로토콜 (MCP)</p>
+                                <p class="text-sm">Model Context Protocol (Anthropic)</p>
                             </div>
                             <div class="arch-arrow">↔</div>
                             <div class="arch-box w-full md:w-1/4">
                                 <span class="text-3xl mb-2">📅</span>
-                                <h4 class="font-bold text-lg">Google Calendar</h4>
-                                <p class="text-sm">(OAuth 2.0 API)</p>
+                                <h4 class="font-bold text-lg">자체 캘린더 웹 앱</h4>
+                                <p class="text-sm">(Custom API / OAuth 2.0)</p>
                             </div>
                         </div>
                     </div>
@@ -145,8 +145,8 @@
                             <div class="bg-neutral-50 p-6 rounded-lg border border-neutral-200">
                                 <h4 class="text-xl font-bold mb-3">2. MCP 서버 및 캘린더 API 연동</h4>
                                 <p class="text-neutral-700 space-y-3">
-                                    <span>클라이언트와 서버 간의 효율적인 통신을 위해 <strong>커스텀 프로토콜(MCP)을 설계</strong>하고, JSON 기반으로 요청과 응답을 표준화했습니다.</span>
-                                    <span>서버는 파싱된 명령어를 바탕으로 <strong>Google Calendar API(OAuth 2.0)와 통신</strong>하여 사용자의 실제 캘린더에 일정을 생성, 조회, 수정, 삭제(CRUD)하는 기능을 구현했습니다.</span>
+                                    <span>클라이언트와 서버 간의 효율적인 통신을 위해 <strong>Anthropic의 Model Context Protocol(MCP)을 활용</strong>하고, JSON 기반으로 요청과 응답을 표준화했습니다.</span>
+                                    <span>서버는 파싱된 명령어를 바탕으로 <strong>자체 캘린더 API(OAuth 2.0)와 통신</strong>하여 사용자의 실제 캘린더에 일정을 생성, 조회, 수정, 삭제(CRUD)하는 기능을 구현했습니다.</span>
                                 </p>
                             </div>
                         </div>
@@ -155,9 +155,9 @@
                     <div class="tab-content hidden" id="tab-role">
                         <h3 class="text-2xl font-bold mb-6">나의 역할 및 기여 (개인 프로젝트)</h3>
                         <ul class="list-disc list-inside space-y-3 text-lg text-neutral-700 mb-10">
-                            <li><strong>Full-stack 개발</strong>: Python(FastAPI) 기반의 AI 명령어 처리 서버 및 MCP 프로토콜 설계</li>
+                            <li><strong>Full-stack 개발</strong>: Python(FastAPI) 기반의 AI 명령어 처리 서버 및 <strong>MCP(Model Context Protocol) 연동</strong></li>
                             <li><strong>프론트엔드 UI/UX 개발</strong>: 캘린더 이벤트를 시각화하고 AI와 상호작용할 수 있는 웹 인터페이스 구현 (React, TypeScript)</li>
-                            <li><strong>Google Calendar API 연동</strong>: OAuth 2.0 인증을 통한 캘린더 일정 CRUD 기능 구현</li>
+                            <li><strong>자체 캘린더 API 연동</strong>: OAuth 2.0 인증을 통한 캘린더 일정 CRUD 기능 구현</li>
                             <li><strong>AI 모델 선정 및 적용</strong>: 자연어 입력을 해석하기 위한 NLP 인텐트 분류 모델 적용 및 테스트</li>
                         </ul>
 
@@ -184,7 +184,7 @@
                                 <h4 class="text-xl font-bold mb-3 text-green-700">배운 점</h4>
                                 <ul class="list-disc list-inside space-y-2 text-neutral-700">
                                     <li>AI NLP 모델을 실제 서비스에 적용하고 파인튜닝하는 과정을 경험하며, 딥러닝 모델 서빙에 대한 이해도를 높였습니다.</li>
-                                    <li>Google Calendar API와 같은 외부 API의 인증(OAuth 2.0) 및 데이터 처리 방식을 깊이 이해하게 되었습니다.</li>
+                                    <li><strong>자체 캘린더 API의 인증(OAuth 2.0) 및 데이터 처리 방식을</strong> 깊이 이해하게 되었습니다.</li>
                                     <li>프로젝트 전체 스택을 직접 설계하고 구현하며, 문제 해결 능력과 시스템 아키텍처 설계 역량을 강화했습니다.</li>
                                 </ul>
                             </div>
