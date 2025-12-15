@@ -1,317 +1,361 @@
 <!DOCTYPE html>
-<html lang="ko" class="scroll-smooth">
+<html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AICAL 프로젝트 포트폴리오 | 김규한</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>AI Calendar - BlankSync Side Project</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
-        body {
-            font-family: 'Noto Sans KR', sans-serif;
+        :root {
+            --bg-color: #EDE9F2;
+            --card-color: #FFFFFF;
+            --accent-color: #B8B6F2;
+            --accent-dark: #a09ee0;
+            --text-color: #3B3740;
+            --border-color: #e0e0e0;
+            --red-color: #d93b3b;
+            --blue-color: #007bff;
         }
-        .tab-active {
-            border-color: #4f46e5; 
-            color: #4f46e5;
-            font-weight: 500;
-        }
-        .nav-active {
-            color: #4f46e5;
-            font-weight: 500;
-        }
-        .arch-box {
-            @apply border-2 border-neutral-300 rounded-lg p-4 text-center shadow-sm transition-all duration-300 hover:shadow-md hover:border-indigo-400;
-        }
-        .arch-arrow {
-            @apply text-3xl font-light text-indigo-500;
-        }
-        .stat-card {
-            @apply bg-white p-6 rounded-lg shadow-lg text-center;
-        }
-        .stat-number {
-            @apply text-4xl font-bold text-indigo-600;
-        }
-        .stat-label {
-            @apply text-lg text-neutral-600 mt-2;
-        }
+
+        * { box-sizing: border-box; font-family: 'Noto Sans KR', sans-serif; }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+
+        .page-section { display: none; width: 100%; height: 100%; justify-content: center; align-items: center; position: absolute; top: 0; left: 0; }
+        .page-section.active { display: flex; }
+
+        #app-container { width: 95vw; height: 90vh; background-color: var(--card-color); border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: row; }
+        
+        .calendar-area { flex: 2; padding: 20px; display: flex; flex-direction: column; align-items: center; border-right: 1px solid var(--border-color); overflow-y: auto; position: relative; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 700px; margin-bottom: 20px; }
+        .calendar-nav-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+        .month-title { font-size: 1.8rem; font-weight: bold; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; max-width: 700px; gap: 5px; }
+        .weekday { text-align: center; font-weight: bold; padding: 10px 0; }
+        .weekday.sun { color: var(--red-color); }
+        .weekday.sat { color: var(--blue-color); }
+        .day-cell { min-height: 90px; border: 1px solid #f0f0f0; border-radius: 8px; padding: 5px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; position: relative; background-color: #fff; }
+        .day-cell:hover { background-color: #f9f9f9; }
+        .day-cell.active { border: 2px solid var(--accent-color); }
+        .day-cell.other-month { opacity: 0.3; pointer-events: none; }
+        .day-cell.today { background-color: #f0f0f0; font-weight: bold; }
+        .day-number { font-size: 0.9rem; margin-bottom: 4px; }
+        .day-cell.sun .day-number { color: var(--red-color); }
+        .day-cell.sat .day-number { color: var(--blue-color); }
+        .event-pill { font-size: 0.75rem; padding: 2px 4px; border-radius: 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; color: #111; }
+
+        .sidebar-area { flex: 1; min-width: 320px; max-width: 400px; padding: 24px; display: flex; flex-direction: column; position: relative; background-color: #fff; overflow: hidden; }
+        .icon-bar { position: absolute; top: 15px; right: 15px; display: flex; gap: 8px; z-index: 10; }
+        .icon-btn { font-size: 1.2rem; cursor: pointer; background: #f0f0f0; border: 1px solid #ddd; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .icon-btn:hover { background: #e0e0e0; transform: scale(1.05); }
+        .panel-header { font-size: 1.3rem; font-weight: bold; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; margin-top: 30px; }
+        .panel-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .event-card { background-color: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+        .event-card h4 { margin: 0 0 5px 0; font-size: 1.1rem; }
+        .event-card p { margin: 3px 0; font-size: 0.9rem; color: #555; }
+        .hidden { display: none !important; }
+        .form-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.9rem; font-weight: bold; margin-bottom: 4px; }
+        .form-input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        .form-row { display: flex; justify-content: space-between; align-items: center; }
+        .chat-container { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+        .chat-history { flex: 1; overflow-y: auto; padding: 10px 5px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #eee; margin-bottom: 10px; }
+        .chat-bubble { padding: 10px 14px; border-radius: 12px; max-width: 90%; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+        .chat-bubble.ai { background-color: #f0f0f0; align-self: flex-start; color: #333; }
+        .chat-bubble.user { background-color: var(--accent-color); align-self: flex-end; color: white; }
+        .chat-input-area { display: flex; gap: 8px; padding-bottom: 5px; }
+        .btn-action { padding: 8px 16px; border-radius: 5px; border: none; background-color: var(--accent-color); color: white; cursor: pointer; }
+        .empty-state { text-align: center; color: #888; margin-top: 50px; }
+        .btn-sm { padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; border: 1px solid #ccc; background: white; cursor: pointer; margin-right: 5px; }
+        
+        #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 9999; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--accent-color); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
-    <!-- Chosen Palette: Warm Neutral & Indigo -->
-    <!-- Application Structure Plan: A single-page scrolling portfolio design with a sticky navigation header (About, Project, Skills, Contact) for easy top-level navigation. The main "Project" section uses an interactive tabbed interface (Overview, Features, Role, Retrospective) to break down complex project information logically. This structure was chosen over a linear report format to allow users to quickly navigate to the information they care about most (e.g., skills, or specific project details) enhancing usability and exploration. -->
-    <!-- Visualization & Content Choices: 1. Architecture (Report Info) -> Goal: Organize -> Viz/Method: A diagram built with HTML/Tailwind (flexbox/borders) to visualize the client-server-API flow -> Interaction: Static visual -> Justification: Clarifies the technical architecture text -> Library: HTML/Tailwind. 2. Skills (Report Info) -> Goal: Organize -> Viz/Method: Styled "pills" (HTML/Tailwind) grouped by category -> Interaction: Static visual -> Justification: Common, scannable UI for skills -> Library: HTML/Tailwind. 3. Project Details (Report Info) -> Goal: Organize/Inform -> Viz/Method: Tabbed content pane -> Interaction: Clickable tabs (JS) to show/hide content -> Justification: Prevents overwhelming users with a long text wall, allows focused reading -> Library: JS. 4. Results (Report Info) -> Goal: Inform -> Viz/Method: "Stat cards" (HTML/Tailwind) for key metrics (90% accuracy) -> Interaction: Static visual -> Justification: Highlights key achievements -> Library: HTML/Tailwind. -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 </head>
-<body class="bg-neutral-50 text-neutral-900">
+<body>
 
-    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md shadow-sm">
-        <nav class="container mx-auto px-4 md:px-6 py-4 flex justify-between items-center">
-            <div class="text-xl font-bold text-indigo-600">
-                <a href="#hero">김규한</a>
-            </div>
-            <div class="hidden md:flex space-x-6 text-neutral-600">
-                <a href="#about" class="hover:text-indigo-600 transition-colors nav-link">소개</a>
-                <a href="#project" class="hover:text-indigo-600 transition-colors nav-link">프로젝트</a>
-                <a href="#skills" class="hover:text-indigo-600 transition-colors nav-link">기술 스택</a>
-                <a href="#contact" class="hover:text-indigo-600 transition-colors nav-link">연락처</a>
-            </div>
-            <div class="md:hidden">
-            </div>
-        </nav>
-    </header>
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <p>자동 로그인 및 데이터 로딩 중...</p>
+    </div>
 
-    <main class="container mx-auto px-4 md:px-6 py-12 md:py-20">
-
-        <section id="hero" class="text-center min-h-[40vh] flex flex-col justify-center items-center pt-10 pb-20">
-            <h1 class="text-4xl md:text-6xl font-bold mb-4">김규한</h1>
-            <p class="text-2xl md:text-3xl text-neutral-600">"트렌드에 탑승한 풀스택 개발자"</p>
-        </section>
-
-        <section id="about" class="py-16 md:py-24 max-w-3xl mx-auto scroll-mt-20">
-            <h2 class="text-3xl font-bold text-center mb-12">소개 (About Me)</h2>
-            <div class="bg-white p-8 md:p-10 rounded-lg shadow-lg space-y-6 text-lg leading-relaxed text-neutral-700">
-                <p>
-                    저는 비즈니스 문제를 기술로 해결하고, 그 과정에서 새로운 트렌드를 적극적으로 학습하고 적용하는 것을 즐기는 풀스택 개발자입니다. 기술은 빠르게 변화하지만, 그 본질은 '문제 해결'에 있다고 믿습니다. AICAL 프로젝트 역시 '어떻게 하면 캘린더 관리를 더 직관적으로 할 수 있을까?'라는 간단한 질문에서 시작해, AI라는 최신 트렌드를 접목시켜 해결책을 모색한 결과입니다.
-                </p>
-                <p>
-                    저의 가장 큰 강점은 프론트엔드(React, TypeScript)부터 백엔드(Python, Node.js)까지 전반적인 스택을 다룰 수 있는 유연성입니다. 이를 바탕으로 아이디어를 빠르게 프로토타이핑하고, 사용자 피드백을 즉각적으로 서비스에 반영할 수 있습니다. 또한, 단순히 기능을 구현하는 것을 넘어, '왜 이 기술을 사용하는가?'에 대해 끊임없이 고민하며 더 나은 아키텍처와 사용자 경험을 만들기 위해 노력합니다.
-                </p>
-            </div>
-        </section>
-
-        <section id="project" class="py-16 md:py-24 scroll-mt-20">
-            <h2 class="text-3xl font-bold text-center mb-4">🤖 프로젝트: AICAL</h2>
-            <p class="text-xl text-center text-neutral-600 mb-12">AI 캘린더 컨트롤 프로젝트</p>
-
-            <div class="bg-white rounded-lg shadow-xl overflow-hidden">
-                <div class="border-b border-neutral-200">
-                    <nav class="flex flex-wrap -mb-px px-4 md:px-8" id="project-tabs">
-                        <button class="project-tab tab-active py-4 px-1 md:px-4 text-center border-b-2 border-transparent text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 transition-colors" data-tab="overview">
-                            개요 및 아키텍처
-                        </button>
-                        <button class="project-tab py-4 px-1 md:px-4 text-center border-b-2 border-transparent text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 transition-colors" data-tab="features">
-                            핵심 기능
-                        </button>
-                        <button class="project-tab py-4 px-1 md:px-4 text-center border-b-2 border-transparent text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 transition-colors" data-tab="role">
-                            역할 및 성과
-                        </button>
-                        <button class="project-tab py-4 px-1 md:px-4 text-center border-b-2 border-transparent text-neutral-500 hover:border-neutral-300 hover:text-neutral-700 transition-colors" data-tab="retro">
-                            회고
-                        </button>
-                    </nav>
+    <!-- 메인 캘린더 페이지 -->
+    <div id="page-app" class="page-section" style="display: none;">
+        <div id="app-container">
+            <!-- 캘린더 -->
+            <div class="calendar-area">
+                <div class="calendar-header">
+                    <button class="calendar-nav-btn" id="prev-month">&lt;</button>
+                    <span class="month-title" id="current-month-display"></span>
+                    <button class="calendar-nav-btn" id="next-month">&gt;</button>
                 </div>
-
-                <div class="p-6 md:p-10">
-                    <div class="tab-content" id="tab-overview">
-                        <h3 class="text-2xl font-bold mb-6">문제 정의</h3>
-                        <div class="space-y-4 text-lg text-neutral-700 mb-10">
-                            <p>기존 캘린더 앱의 복잡한 UI 대신, <strong>AI 자연어 처리(NLP)를 통해 직관적으로 일정을 관리</strong>하는 시스템을 구축하고자 했습니다.</p>
-                            <p>사용자가 음성이나 텍스트로 명령하면, AI가 이를 해석하여 캘린더를 제어하는 것을 목표로 했습니다.</p>
-                        </div>
-                        
-                        <h3 class="text-2xl font-bold mb-6">아키텍처/설계</h3>
-                        <p class="text-lg text-neutral-700 mb-8">
-                            AICAL 프로젝트는 React 클라이언트, Python 기반의 MCP 서버, 그리고 자체 캘린더 웹 애플리케이션 API를 연동하는 구조로 설계되었습니다. 사용자의 자연어 입력은 클라이언트를 통해 MCP 서버로 전송되며, 서버는 AI 모델로 명령을 분석한 후 자체 API와 통신하여 캘린더를 제어합니다.
-                        </p>
-                        <div class="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0 md:space-x-4">
-                            <div class="arch-box w-full md:w-1/4">
-                                <span class="text-3xl mb-2">🧑‍💻</span>
-                                <h4 class="font-bold text-lg">클라이언트</h4>
-                                <p class="text-sm">(React / TypeScript)</p>
-                            </div>
-                            <div class="arch-arrow">→</div>
-                            <div class="arch-box w-full md:w-2/4 bg-indigo-50 border-indigo-200">
-                                <span class="text-3xl mb-2">🧠</span>
-                                <h4 class="font-bold text-lg">MCP 서버 (Python/FastAPI)</h4>
-                                <p class="text-sm">AI 모델 서빙 (NLP)</p>
-                                <p class="text-sm">Model Context Protocol (Anthropic)</p>
-                            </div>
-                            <div class="arch-arrow">↔</div>
-                            <div class="arch-box w-full md:w-1/4">
-                                <span class="text-3xl mb-2">📅</span>
-                                <h4 class="font-bold text-lg">자체 캘린더 웹 앱</h4>
-                                <p class="text-sm">(Custom API / OAuth 2.0)</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-content hidden" id="tab-features">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            <div class="bg-neutral-50 p-6 rounded-lg border border-neutral-200">
-                                <h4 class="text-xl font-bold mb-3">1. AI 기반 자연어 명령어 처리</h4>
-                                <p class="text-neutral-700 space-y-3">
-                                    <span>Python FastAPI 서버에서 <strong>자연어 처리(NLP) 모델을 탑재</strong>하여 사용자의 입력을 분석했습니다. (예: "내일 3시에 개발팀과 미팅 잡아줘")</span>
-                                    <span>문장에서 <strong>'인텐트(Intent)' (일정 생성)와 '엔티티(Entity)' (날짜, 시간, 참석자, 내용)를 추출</strong>하도록 모델을 적용 및 파인튜닝했습니다.</span>
-                                </p>
-                            </div>
-                            <div class="bg-neutral-50 p-6 rounded-lg border border-neutral-200">
-                                <h4 class="text-xl font-bold mb-3">2. MCP 서버 및 캘린더 API 연동</h4>
-                                <p class="text-neutral-700 space-y-3">
-                                    <span>클라이언트와 서버 간의 효율적인 통신을 위해 <strong>Anthropic의 Model Context Protocol(MCP)을 활용</strong>하고, JSON 기반으로 요청과 응답을 표준화했습니다.</span>
-                                    <span>서버는 파싱된 명령어를 바탕으로 <strong>자체 캘린더 API(OAuth 2.0)와 통신</strong>하여 사용자의 실제 캘린더에 일정을 생성, 조회, 수정, 삭제(CRUD)하는 기능을 구현했습니다.</span>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-content hidden" id="tab-role">
-                        <h3 class="text-2xl font-bold mb-6">나의 역할 및 기여 (개인 프로젝트)</h3>
-                        <ul class="list-disc list-inside space-y-3 text-lg text-neutral-700 mb-10">
-                            <li><strong>Full-stack 개발</strong>: Python(FastAPI) 기반의 AI 명령어 처리 서버 및 <strong>MCP(Model Context Protocol) 연동</strong></li>
-                            <li><strong>프론트엔드 UI/UX 개발</strong>: 캘린더 이벤트를 시각화하고 AI와 상호작용할 수 있는 웹 인터페이스 구현 (React, TypeScript)</li>
-                            <li><strong>자체 캘린더 API 연동</strong>: OAuth 2.0 인증을 통한 캘린더 일정 CRUD 기능 구현</li>
-                            <li><strong>AI 모델 선정 및 적용</strong>: 자연어 입력을 해석하기 위한 NLP 인텐트 분류 모델 적용 및 테스트</li>
-                        </ul>
-
-                        <h3 class="text-2xl font-bold mb-6">결과 및 성과</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div class="stat-card bg-green-50 border border-green-200">
-                                <div class="stat-number text-green-600">100%</div>
-                                <div class="stat-label">핵심 기능 구현</div>
-                            </div>
-                            <div class="stat-card bg-blue-50 border border-blue-200">
-                                <div class="stat-number text-blue-600">90%</div>
-                                <div class="stat-label">명령어 인식 정확도</div>
-                            </div>
-                            <div class="stat-card bg-purple-50 border border-purple-200">
-                                <div class="stat-number text-purple-600">성공</div>
-                                <div class="stat-label">Full-stack 아키텍처 수립</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-content hidden" id="tab-retro">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                            <div class="bg-neutral-50 p-6 rounded-lg border border-neutral-200">
-                                <h4 class="text-xl font-bold mb-3 text-green-700">배운 점</h4>
-                                <ul class="list-disc list-inside space-y-2 text-neutral-700">
-                                    <li>AI NLP 모델을 실제 서비스에 적용하고 파인튜닝하는 과정을 경험하며, 딥러닝 모델 서빙에 대한 이해도를 높였습니다.</li>
-                                    <li><strong>자체 캘린더 API의 인증(OAuth 2.0) 및 데이터 처리 방식을</strong> 깊이 이해하게 되었습니다.</li>
-                                    <li>프로젝트 전체 스택을 직접 설계하고 구현하며, 문제 해결 능력과 시스템 아키텍처 설계 역량을 강화했습니다.</li>
-                                </ul>
-                            </div>
-                            <div class="bg-neutral-50 p-6 rounded-lg border border-neutral-200">
-                                <h4 class="text-xl font-bold mb-3 text-blue-700">개선점</h4>
-                                <ul class="list-disc list-inside space-y-2 text-neutral-700">
-                                    <li>향후 <strong>대화형 컨텍스트를 유지하는 챗봇 형태</strong>로 고도화하여 "그 미팅 30분 뒤로 미뤄줘"와 같은 후속 명령도 처리하고 싶습니다.</li>
-                                    <li><strong>WebSocket을 도입</strong>하여 클라이언트와 서버 간의 양방향 통신을 더욱 실시간으로 개선하고, 일정 변경 사항을 즉각적으로 반영하도록 고도화할 계획입니다.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
+                <div class="calendar-grid">
+                    <div class="weekday sun">일</div>
+                    <div class="weekday">월</div>
+                    <div class="weekday">화</div>
+                    <div class="weekday">수</div>
+                    <div class="weekday">목</div>
+                    <div class="weekday">금</div>
+                    <div class="weekday sat">토</div>
+                </div>
+                <div class="calendar-grid" id="calendar-days"></div>
+                <div style="margin-top: 20px;">
+                    <button class="btn-action" id="add-event-btn">새 일정 추가</button>
                 </div>
             </div>
-        </section>
 
-        <section id="skills" class="py-16 md:py-24 bg-white rounded-lg shadow-lg scroll-mt-20">
-            <h2 class="text-3xl font-bold text-center mb-12">기술 스택 (Skills)</h2>
-            <div class="max-w-4xl mx-auto space-y-8 px-4">
-                <div>
-                    <h3 class="text-xl font-bold text-indigo-700 mb-4">Frontend</h3>
-                    <div class="flex flex-wrap gap-3">
-                        <span class="bg-indigo-100 text-indigo-800 text-md font-medium px-4 py-2 rounded-full">TypeScript</span>
-                        <span class="bg-indigo-100 text-indigo-800 text-md font-medium px-4 py-2 rounded-full">React</span>
-                        <span class="bg-indigo-100 text-indigo-800 text-md font-medium px-4 py-2 rounded-full">Next.js</span>
-                        <span class="bg-indigo-100 text-indigo-800 text-md font-medium px-4 py-2 rounded-full">Tailwind CSS</span>
-                        <span class="bg-indigo-100 text-indigo-800 text-md font-medium px-4 py-2 rounded-full">Zustand</span>
+            <!-- 사이드바 -->
+            <div class="sidebar-area">
+                <div class="icon-bar">
+                    <button class="icon-btn" id="toggle-search" title="검색">🔍</button>
+                    <button class="icon-btn" id="toggle-ai" title="AI">🤖</button>
+                    <button class="icon-btn" id="refresh-btn" title="새로고침" style="color: #666;">↻</button>
+                </div>
+
+                <!-- 상세 -->
+                <div id="panel-details" class="panel-content">
+                    <h3 class="panel-header" id="detail-date-header">날짜 선택</h3>
+                    <div id="event-list-container" style="overflow-y: auto; flex: 1;">
+                        <div class="empty-state"><p>🗓️ 일정을 확인하세요</p></div>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-xl font-bold text-emerald-700 mb-4">Backend</h3>
-                    <div class="flex flex-wrap gap-3">
-                        <span class="bg-emerald-100 text-emerald-800 text-md font-medium px-4 py-2 rounded-full">Python (FastAPI)</span>
-                        <span class="bg-emerald-100 text-emerald-800 text-md font-medium px-4 py-2 rounded-full">Node.js</span>
-                        <span class="bg-emerald-100 text-emerald-800 text-md font-medium px-4 py-2 rounded-full">Express</span>
-                        <span class="bg-emerald-100 text-emerald-800 text-md font-medium px-4 py-2 rounded-full">PostgreSQL</span>
-                        <span class="bg-emerald-100 text-emerald-800 text-md font-medium px-4 py-2 rounded-full">Prisma</span>
+
+                <!-- 폼 -->
+                <div id="panel-form" class="panel-content hidden">
+                    <h3 class="panel-header" id="form-header">일정 추가</h3>
+                    <form id="event-form" style="display:flex; flex-direction:column; height:100%;">
+                        <input type="hidden" id="edit-event-id">
+                        <div style="overflow-y:auto; flex:1; padding-right:5px;">
+                            <div class="form-group"><label>제목</label><input type="text" id="evt-title" class="form-input" required></div>
+                            <div class="form-group"><div class="form-row"><label>종일</label><input type="checkbox" id="evt-allday"></div></div>
+                            <div class="form-group"><label>시작</label><input type="datetime-local" id="evt-start" class="form-input" required></div>
+                            <div class="form-group"><label>종료</label><input type="datetime-local" id="evt-end" class="form-input" required></div>
+                            <div class="form-group"><label>설명</label><textarea id="evt-desc" class="form-input" rows="3"></textarea></div>
+                        </div>
+                        <div style="margin-top:15px; display:flex; gap:10px;">
+                            <button type="submit" class="btn-action" style="flex:1;">저장</button>
+                            <button type="button" id="cancel-form-btn" class="btn-sm" style="flex:1;">취소</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- AI -->
+                <div id="panel-ai" class="panel-content hidden">
+                    <h3 class="panel-header">AI 비서 <span style="float:right; cursor:pointer; font-size:0.8rem;" id="close-ai">❌</span></h3>
+                    <div class="chat-container">
+                        <div class="chat-history" id="chat-history">
+                            <div class="chat-bubble ai">안녕하세요! "내일 3시 미팅"처럼 말해보세요. 삭제도 가능합니다.</div>
+                        </div>
+                        <form class="chat-input-area" id="ai-form">
+                            <input type="text" id="ai-input" class="form-input" style="flex:1;" placeholder="입력...">
+                            <button type="submit" class="btn-action">전송</button>
+                        </form>
                     </div>
                 </div>
-                <div>
-                    <h3 class="text-xl font-bold text-sky-700 mb-4">DevOps & Tools</h3>
-                    <div class="flex flex-wrap gap-3">
-                        <span class="bg-sky-100 text-sky-800 text-md font-medium px-4 py-2 rounded-full">Git</span>
-                        <span class="bg-sky-100 text-sky-800 text-md font-medium px-4 py-2 rounded-full">Docker</span>
-                        <span class="bg-sky-100 text-sky-800 text-md font-medium px-4 py-2 rounded-full">Vercel</span>
-                        <span class="bg-sky-100 text-sky-800 text-md font-medium px-4 py-2 rounded-full">Figma</span>
-                        <span class="bg-sky-100 text-sky-800 text-md font-medium px-4 py-2 rounded-full">Postman</span>
-                    </div>
+
+                <!-- 검색 -->
+                <div id="panel-search" class="panel-content hidden">
+                    <h3 class="panel-header">팀 필터 <span style="float:right; cursor:pointer; font-size:0.8rem;" id="close-search">❌</span></h3>
+                    <input type="text" id="search-input" class="form-input" placeholder="팀 검색...">
+                    <div id="team-list" style="margin-top:10px; flex:1; overflow-y:auto;"></div>
+                    <button id="clear-filter" class="btn-sm" style="margin-top:10px; width:100%;">필터 해제</button>
                 </div>
             </div>
-        </section>
-
-        <section id="contact" class="py-16 md:py-24 text-center scroll-mt-20">
-            <h2 class="text-3xl font-bold text-center mb-8">연락처 (Contact)</h2>
-            <p class="text-xl text-neutral-600 mb-8">
-                프로젝트나 저에 대해 더 궁금한 점이 있다면 아래 채널로 연락 주세요.
-            </p>
-            <div class="flex justify-center items-center space-x-6">
-                <a href="mailto:gyuhan1020@naver.com" class="text-lg bg-indigo-600 text-white font-medium py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 transition-all duration-300 flex items-center space-x-2">
-                    <span>📧</span>
-                    <span>gyuhan1020@naver.com</span>
-                </a>
-                <a href="https://github.com/gyuhan0114" target="_blank" rel="noopener noreferrer" class="text-lg bg-neutral-800 text-white font-medium py-3 px-6 rounded-lg shadow-md hover:bg-neutral-900 transition-all duration-300 flex items-center space-x-2">
-                    <span>🔗</span>
-                    <span>GitHub</span>
-                </a>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="text-center py-10 border-t border-neutral-200 bg-white">
-        <p class="text-neutral-500">© 2025 김규한. All rights reserved.</p>
-    </footer>
+        </div>
+    </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const tabs = document.querySelectorAll('.project-tab');
-            const tabContents = document.querySelectorAll('.tab-content');
+        const BASE_URL = "https://blanksync.o-r.kr";
+        const AI_URL = "http://3.87.230.137:8001/ai/process";
 
-            tabs.forEach(tab => {
-                tab.addEventListener('click', () => {
-                    const targetTab = tab.getAttribute('data-tab');
-
-                    tabs.forEach(t => t.classList.remove('tab-active'));
-                    tab.classList.add('tab-active');
-
-                    tabContents.forEach(content => {
-                        if (content.id === `tab-${targetTab}`) {
-                            content.classList.remove('hidden');
-                        } else {
-                            content.classList.add('hidden');
-                        }
-                    });
+        async function performAutoLogin() {
+            const autoId = 'dg0319@naver.com';
+            const autoPw = '1234';
+            try {
+                const response = await fetch(`${BASE_URL}/spring/api/users/login`, {
+                    method: 'POST',
+                    credentials: 'omit',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ uid: autoId, upassword: autoPw })
                 });
-            });
+                if (!response.ok) throw new Error('Login failed');
+                const data = await response.json();
+                state.token = data.accessToken;
+                state.userEmail = data.uid;
+                document.getElementById('loading-overlay').style.display = 'none';
+                document.getElementById('page-app').style.display = 'flex';
+                renderCalendar();
+                fetchEvents();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loading-overlay').innerHTML = `<p style="color:red">로그인 실패</p><button onclick="location.reload()">재시도</button>`;
+            }
+        }
 
-            const navLinks = document.querySelectorAll('.nav-link');
-            const sections = document.querySelectorAll('section[id]');
+        const authApi = axios.create({ baseURL: BASE_URL, withCredentials: false });
+        const state = { token: null, userEmail: null, currentDate: new Date(), selectedDate: null, events: [], filterTeam: null, chatHistory: [] };
 
-            const observerOptions = {
-                root: null,
-                rootMargin: '0px',
-                threshold: 0.4 
-            };
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        const id = entry.target.getAttribute('id');
-                        navLinks.forEach(link => {
-                            link.classList.remove('nav-active');
-                            if (link.getAttribute('href') === `#${id}`) {
-                                link.classList.add('nav-active');
-                            }
-                        });
-                    }
-                });
-            }, observerOptions);
-
-            sections.forEach(section => {
-                observer.observe(section);
-            });
+        authApi.interceptors.request.use(config => {
+            if (state.token) config.headers.Authorization = `Bearer ${state.token}`;
+            return config;
         });
-    </script>
 
+        const getEl = (id) => document.getElementById(id);
+        const formatDateTime = (date) => {
+            const d = new Date(date);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        };
+        const formatDateTimeServer = (date) => {
+            const d = new Date(date);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        };
+        const generateColor = (id) => {
+            if (!id) return '#B8B6F2';
+            const hue = (id * 37) % 360;
+            return `hsl(${hue}, 70%, 80%)`;
+        };
+
+        async function fetchEvents() {
+            if (!state.userEmail) return;
+            const year = state.currentDate.getFullYear();
+            const month = String(state.currentDate.getMonth() + 1).padStart(2, '0');
+            try {
+                const res = await authApi.get('/spring/calendar', { params: { uId: state.userEmail, date: `${year}-${month}` } });
+                state.events = res.data.map(evt => ({ ...evt, startDate: new Date(evt.startDate), endDate: new Date(evt.endDate), tId: evt.tid || evt.tId }));
+                renderCalendar();
+                if (state.selectedDate) showDetails(state.selectedDate);
+            } catch (e) {
+                if (e.response && e.response.status === 401) performAutoLogin();
+            }
+        }
+
+        function renderCalendar() {
+            const year = state.currentDate.getFullYear();
+            const month = state.currentDate.getMonth();
+            getEl('current-month-display').textContent = `${year}년 ${month + 1}월`;
+            const firstDay = new Date(year, month, 1).getDay();
+            const lastDay = new Date(year, month + 1, 0).getDate();
+            const grid = getEl('calendar-days');
+            grid.innerHTML = '';
+            for(let i=0; i<firstDay; i++) grid.innerHTML += `<div class="day-cell other-month"></div>`;
+            for(let d=1; d<=lastDay; d++) {
+                const dateObj = new Date(year, month, d);
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                if(dateObj.toDateString() === new Date().toDateString()) cell.classList.add('today');
+                if(dateObj.getDay() === 0) cell.classList.add('sun');
+                if(dateObj.getDay() === 6) cell.classList.add('sat');
+                cell.innerHTML = `<div class="day-number">${d}</div>`;
+                const dayEvents = state.events.filter(e => {
+                    if(state.filterTeam && e.tname !== state.filterTeam) return false;
+                    const c = new Date(dateObj); c.setHours(0,0,0,0);
+                    const s = new Date(e.startDate); s.setHours(0,0,0,0);
+                    const end = new Date(e.endDate); end.setHours(23,59,59,999);
+                    return c >= s && c <= end;
+                });
+                dayEvents.slice(0,3).forEach(e => {
+                    const pill = document.createElement('div');
+                    pill.className = 'event-pill'; pill.textContent = e.title;
+                    pill.style.backgroundColor = generateColor(e.tId); pill.style.opacity = e.isAllDay ? '1' : '0.7';
+                    cell.appendChild(pill);
+                });
+                cell.onclick = () => {
+                    document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('active'));
+                    cell.classList.add('active');
+                    state.selectedDate = dateObj;
+                    switchPanel('details');
+                    showDetails(dateObj);
+                };
+                if(state.selectedDate && dateObj.toDateString() === state.selectedDate.toDateString()) { cell.classList.add('active'); showDetails(dateObj); }
+                grid.appendChild(cell);
+            }
+        }
+
+        function switchPanel(mode) {
+            ['panel-details', 'panel-form', 'panel-ai', 'panel-search'].forEach(id => getEl(id).classList.add('hidden'));
+            if(mode === 'details') getEl('panel-details').classList.remove('hidden');
+            if(mode === 'form') getEl('panel-form').classList.remove('hidden');
+            if(mode === 'ai') getEl('panel-ai').classList.remove('hidden');
+            if(mode === 'search') { getEl('panel-search').classList.remove('hidden'); renderTeamList(); }
+        }
+
+        function showDetails(date) {
+            getEl('detail-date-header').textContent = `${date.getMonth()+1}월 ${date.getDate()}일 일정`;
+            const con = getEl('event-list-container'); con.innerHTML = '';
+            const list = state.events.filter(e => {
+                if(state.filterTeam && e.tname !== state.filterTeam) return false;
+                const c = new Date(date); c.setHours(0,0,0,0);
+                const s = new Date(e.startDate); s.setHours(0,0,0,0);
+                const end = new Date(e.endDate); end.setHours(23,59,59,999);
+                return c >= s && c <= end;
+            });
+            if(list.length === 0) { con.innerHTML = `<div class="empty-state"><p>등록된 일정이 없습니다.</p></div>`; return; }
+            list.forEach(e => {
+                const card = document.createElement('div'); card.className = 'event-card';
+                const time = e.isAllDay ? '하루종일' : `${e.startDate.getHours()}:${String(e.startDate.getMinutes()).padStart(2,'0')}~${e.endDate.getHours()}:${String(e.endDate.getMinutes()).padStart(2,'0')}`;
+                let html = `<h4>${e.title} <small>${e.tname ? `(${e.tname})` : ''}</small></h4><p>⏰ ${time}</p><p>📝 ${e.description||'-'}</p>`;
+                if(!e.tId) html += `<div style="text-align:right; margin-top:5px;"><button class="btn-sm" onclick="editEvent(${e.eventId})">수정</button> <button class="btn-sm" style="color:red;" onclick="deleteEvent(${e.eventId})">삭제</button></div>`;
+                card.innerHTML = html; con.appendChild(card);
+            });
+        }
+
+        function renderTeamList() {
+            const list = getEl('team-list'); list.innerHTML = '';
+            const teams = [...new Set(state.events.filter(e => e.tname).map(e => e.tname))];
+            teams.forEach(t => {
+                const btn = document.createElement('button'); btn.className = 'btn-sm'; btn.style.width='100%'; btn.style.textAlign='left'; btn.style.marginBottom='5px'; btn.textContent = t;
+                btn.onclick = () => { state.filterTeam = t; switchPanel('details'); renderCalendar(); };
+                list.appendChild(btn);
+            });
+        }
+
+        getEl('prev-month').onclick = () => { state.currentDate.setMonth(state.currentDate.getMonth()-1); fetchEvents(); };
+        getEl('next-month').onclick = () => { state.currentDate.setMonth(state.currentDate.getMonth()+1); fetchEvents(); };
+        getEl('toggle-ai').onclick = () => switchPanel('ai');
+        getEl('close-ai').onclick = () => switchPanel('details');
+        getEl('toggle-search').onclick = () => switchPanel('search');
+        getEl('close-search').onclick = () => switchPanel('details');
+        getEl('clear-filter').onclick = () => { state.filterTeam = null; switchPanel('details'); renderCalendar(); };
+        getEl('add-event-btn').onclick = () => {
+            if(!state.selectedDate) { alert("날짜를 먼저 선택해주세요."); return; }
+            getEl('form-header').textContent = '새 일정'; getEl('edit-event-id').value = ''; getEl('evt-title').value = ''; getEl('evt-desc').value = ''; getEl('evt-allday').checked = false;
+            const now = new Date(); const s = new Date(state.selectedDate); s.setHours(now.getHours(), now.getMinutes()); const e = new Date(s); e.setHours(s.getHours()+1);
+            getEl('evt-start').value = formatDateTime(s); getEl('evt-end').value = formatDateTime(e); switchPanel('form');
+        };
+        window.editEvent = (id) => {
+            const evt = state.events.find(e => e.eventId === id); if(!evt) return;
+            getEl('form-header').textContent = '수정'; getEl('edit-event-id').value = evt.eventId; getEl('evt-title').value = evt.title; getEl('evt-desc').value = evt.description; getEl('evt-allday').checked = evt.isAllDay;
+            getEl('evt-start').value = formatDateTime(evt.startDate); getEl('evt-end').value = formatDateTime(evt.endDate); switchPanel('form');
+        };
+        window.deleteEvent = async (id) => { if(!confirm('삭제합니까?')) return; try { await authApi.get('/spring/calendar/delete', {params:{id}}); fetchEvents(); } catch(e){ alert('삭제 실패'); } };
+        getEl('cancel-form-btn').onclick = () => switchPanel('details');
+        getEl('event-form').onsubmit = async (e) => {
+            e.preventDefault(); const id = getEl('edit-event-id').value;
+            const payload = { uId: state.userEmail, title: getEl('evt-title').value, description: getEl('evt-desc').value, isAllDay: getEl('evt-allday').checked, startDate: formatDateTimeServer(getEl('evt-start').value), endDate: formatDateTimeServer(getEl('evt-end').value) };
+            try { if(id) { payload.eventId = id; await authApi.post('/spring/calendar/update', payload); } else { await authApi.post('/spring/calendar/new', payload); } fetchEvents(); switchPanel('details'); } catch(e) { alert('저장 실패'); }
+        };
+        function appendChatBubble(role, text) {
+            const historyEl = getEl('chat-history'); const cssClass = role === 'assistant' ? 'ai' : role;
+            const bubble = document.createElement('div'); bubble.className = `chat-bubble ${cssClass}`; bubble.textContent = text;
+            historyEl.appendChild(bubble); historyEl.scrollTop = historyEl.scrollHeight;
+        }
+        getEl('ai-form').onsubmit = async (e) => {
+            e.preventDefault(); const input = getEl('ai-input'); const prompt = input.value.trim(); if(!prompt) return;
+            appendChatBubble('user', prompt); input.value = '';
+            const loadId = 'lid'+Date.now(); getEl('chat-history').innerHTML += `<div id="${loadId}" class="chat-bubble ai">...</div>`; getEl('chat-history').scrollTop = getEl('chat-history').scrollHeight;
+            try {
+                const res = await axios.post(AI_URL, { uId: state.userEmail, prompt: prompt, currentDate: new Date().toISOString(), accessToken: state.token, history: state.chatHistory });
+                document.getElementById(loadId).remove(); appendChatBubble('assistant', res.data.message);
+                state.chatHistory.push({ role: 'user', content: prompt }); state.chatHistory.push({ role: 'assistant', content: res.data.message });
+                if(res.data.tool_used) fetchEvents();
+            } catch(e) { document.getElementById(loadId).innerText = "오류 발생"; }
+        };
+        getEl('refresh-btn').onclick = () => location.reload();
+        performAutoLogin();
+    </script>
 </body>
 </html>
-
